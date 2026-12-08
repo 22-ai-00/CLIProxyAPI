@@ -12,7 +12,9 @@ import (
 	"time"
 
 	"github.com/MoeForge/moego/base64"
+	traexauth "github.com/router-for-me/CLIProxyAPI/v8/internal/auth/traex"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
+	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
 	coreauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
 	"github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginapi"
 )
@@ -1243,4 +1245,71 @@ func TestFileSynthesizerRecordsIncompleteFiles(t *testing.T) {
 			t.Fatalf("missing auth directory must not be recorded in IncompleteFiles, got %#v", ctx.IncompleteFiles)
 		}
 	})
+}
+
+func TestSynthesizeAuthFile_TraexRoundTrip(t *testing.T) {
+	tempDir := t.TempDir()
+	acc := traexauth.ImportedAccount{
+		AccessToken:    "jwt-test-token",
+		UserID:         "alice",
+		Region:         "CN",
+		CredentialKind: traexauth.DefaultCredentialKind,
+		LoginMethod:    traexauth.DefaultLoginMethod,
+		ExpiresAt:      "2030-01-01T00:00:00Z",
+		Models: []traexauth.RemoteModelEntry{
+			{
+				ID:              "seed-code-ultrafast",
+				ConfigName:      "Doubao-Seed-Code-UltraFast",
+				ModelName:       "Doubao-Seed-Code-UltraFast__dev",
+				DisplayName:     "Seed-Code-UltraFast",
+				OwnedBy:         "bytedance",
+				ContextLength:   256000,
+				MaxOutputTokens: 32000,
+				Levels:          []string{"low", "medium", "high", "max"},
+				Images:          true,
+			},
+		},
+	}
+	meta := acc.Metadata()
+	data, errMarshal := json.Marshal(meta)
+	if errMarshal != nil {
+		t.Fatalf("marshal traex metadata: %v", errMarshal)
+	}
+	filePath := filepath.Join(tempDir, "traex-alice.json")
+	if errWrite := os.WriteFile(filePath, data, 0o600); errWrite != nil {
+		t.Fatalf("write traex auth file: %v", errWrite)
+	}
+
+	auths, errSynthesize := NewFileSynthesizer().Synthesize(&SynthesisContext{
+		Config:      &config.Config{},
+		AuthDir:     tempDir,
+		Now:         time.Now(),
+		IDGenerator: NewStableIDGenerator(),
+	})
+	if errSynthesize != nil {
+		t.Fatalf("Synthesize error: %v", errSynthesize)
+	}
+	if len(auths) != 1 {
+		t.Fatalf("expected 1 auth, got %d", len(auths))
+	}
+	got := auths[0]
+	if got.Provider != traexauth.ProviderKey {
+		t.Fatalf("Provider = %q, want %q", got.Provider, traexauth.ProviderKey)
+	}
+	if got.Label != "alice" {
+		t.Fatalf("Label = %q, want %q", got.Label, "alice")
+	}
+	if kind, val := got.AccountInfo(); kind != "oauth" || val != "alice" {
+		t.Fatalf("AccountInfo() = (%q, %q), want (oauth, alice)", kind, val)
+	}
+	if aliases := got.Attributes["model_aliases"]; aliases != "" {
+		t.Fatalf("unexpected model_aliases collision: %q", aliases)
+	}
+	if openAPIModels := got.Attributes["openapi_models"]; openAPIModels != "" {
+		t.Fatalf("unexpected openapi_models collision: %q", openAPIModels)
+	}
+	models := registry.TraexModelsFromMetadata(got.Metadata)
+	if len(models) != 1 || models[0].ID != "seed-code-ultrafast" || models[0].ContextLength != 256000 {
+		t.Fatalf("TraexModelsFromMetadata round-trip failed: %+v", models)
+	}
 }

@@ -116,6 +116,7 @@ func main() {
 	var xaiLogin bool
 	var devinLogin bool
 	var metaLogin bool
+	var traexLogin bool
 	var discoverGateways bool
 	var discoverTimeout int
 	var discoverJSON bool
@@ -124,6 +125,7 @@ func main() {
 	var discoverExclude []string
 	var vertexImport string
 	var kiroImport string
+	var traexImport string
 	var vertexImportPrefix string
 	var siwcBind string
 	var configPath string
@@ -147,6 +149,7 @@ func main() {
 	flag.BoolVar(&xaiLogin, "xai-login", false, "Login to xAI using OAuth")
 	flag.BoolVar(&devinLogin, "devin-login", false, "Login to Devin using OAuth")
 	flag.BoolVar(&metaLogin, "meta-login", false, "Login to Meta using OAuth")
+	flag.BoolVar(&traexLogin, "traex-login", false, "Login to TRAE CLI (traex) via Codebase Git SSH")
 	flag.BoolVar(&discoverGateways, "discover", false, "Discover local AI gateways and CPA instances on the LAN")
 	flag.IntVar(&discoverTimeout, "discover-timeout", 3, "Timeout in seconds for LAN discovery (default 3s)")
 	flag.BoolVar(&discoverJSON, "discover-json", false, "Output discovered gateways in JSON format")
@@ -156,6 +159,7 @@ func main() {
 	flag.StringVar(&configPath, "config", DefaultConfigPath, "Configure File Path")
 	flag.StringVar(&vertexImport, "vertex-import", "", "Import Vertex service account key JSON file")
 	flag.StringVar(&kiroImport, "kiro-import", "", "Import Kiro (Builder ID / IAM Identity Center) account JSON file")
+	flag.StringVar(&traexImport, "traex-import", "", "Import TRAE CLI (traex) auth JSON file (use 'default' for ~/.trae/cli/auth.json)")
 	flag.StringVar(&vertexImportPrefix, "vertex-import-prefix", "", "Prefix for Vertex model namespacing (use with -vertex-import)")
 	flag.StringVar(&siwcBind, "siwc-bind", "", "Bind Sign in with ChatGPT (SIWC) credentials to a Codex credential file")
 	flag.StringVar(&password, "password", "", "")
@@ -660,7 +664,7 @@ func main() {
 		CallbackPort: oauthCallbackPort,
 	}
 
-	commandMode := vertexImport != "" || kiroImport != "" || siwcBind != "" || antigravityLogin || codexLogin || codexDeviceLogin || claudeLogin || kimiLogin || kimiAILogin || xaiLogin || devinLogin || metaLogin
+	commandMode := vertexImport != "" || kiroImport != "" || traexImport != "" || siwcBind != "" || antigravityLogin || codexLogin || codexDeviceLogin || claudeLogin || kimiLogin || kimiAILogin || xaiLogin || devinLogin || metaLogin || traexLogin
 	cloudConfigMissing := isCloudDeploy && !configFileExists
 	homeMode := configLoadedFromHome || (cfg != nil && cfg.Home.Enabled)
 	exampleAPIKeySafeMode := shouldEnableExampleAPIKeySafeMode(cfg, commandMode, tuiMode, standalone, cloudConfigMissing, homeMode)
@@ -717,6 +721,10 @@ func main() {
 
 	if kiroImport != "" {
 		cmd.DoKiroImport(cfg, kiroImport)
+	} else if traexImport != "" {
+		cmd.DoTraexImport(cfg, traexImport)
+	} else if traexLogin {
+		cmd.DoTraexLogin(cfg, options)
 	} else if vertexImport != "" {
 		// Handle Vertex service account import
 		cmd.DoVertexImport(cfg, vertexImport, vertexImportPrefix)

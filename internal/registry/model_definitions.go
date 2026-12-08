@@ -567,6 +567,7 @@ func cloneModelInfos(models []*ModelInfo) []*ModelInfo {
 //   - devin
 //   - meta
 //   - kiro
+//   - traex
 func GetStaticModelDefinitionsByChannel(channel string) []*ModelInfo {
 	key := strings.ToLower(strings.TrimSpace(channel))
 	switch key {
@@ -594,6 +595,8 @@ func GetStaticModelDefinitionsByChannel(channel string) []*ModelInfo {
 		return GetMetaModels()
 	case "kiro":
 		return GetKiroModels()
+	case "traex":
+		return GetTraexModels()
 	default:
 		return nil
 	}
