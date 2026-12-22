@@ -203,9 +203,9 @@ func TestTraexExecutorExecuteClaudeAndOpenAIResponsesStream(t *testing.T) {
 	exec := NewTraexExecutor(&config.Config{})
 
 	// 1. Non-streaming Claude Messages
-	claudeReq := []byte(`{"model":"deepseek-v4.1-flash","max_tokens":256,"messages":[{"role":"user","content":"Say Done."}]}`)
+	claudeReq := []byte(`{"model":"deepseek-v4.1-flash-1214","max_tokens":256,"messages":[{"role":"user","content":"Say Done."}]}`)
 	resp, err := exec.Execute(context.Background(), testTraexAuth(srv.URL),
-		cliproxyexecutor.Request{Model: "deepseek-v4.1-flash", Payload: claudeReq},
+		cliproxyexecutor.Request{Model: "deepseek-v4.1-flash-1214", Payload: claudeReq},
 		cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatClaude, OriginalRequest: claudeReq})
 	if err != nil {
 		t.Fatalf("Claude Execute failed: %v", err)
@@ -215,9 +215,9 @@ func TestTraexExecutorExecuteClaudeAndOpenAIResponsesStream(t *testing.T) {
 	}
 
 	// 2. Streaming OpenAI Responses API
-	responsesReq := []byte(`{"model":"deepseek-v4.1-flash","stream":true,"input":"Say Done."}`)
+	responsesReq := []byte(`{"model":"deepseek-v4.1-flash-1214","stream":true,"input":"Say Done."}`)
 	res, err := exec.ExecuteStream(context.Background(), testTraexAuth(srv.URL),
-		cliproxyexecutor.Request{Model: "deepseek-v4.1-flash", Payload: responsesReq},
+		cliproxyexecutor.Request{Model: "deepseek-v4.1-flash-1214", Payload: responsesReq},
 		cliproxyexecutor.Options{SourceFormat: sdktranslator.FormatOpenAIResponse, OriginalRequest: responsesReq, Stream: true})
 	if err != nil {
 		t.Fatalf("OpenAI Responses ExecuteStream failed: %v", err)
