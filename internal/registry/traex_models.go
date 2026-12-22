@@ -28,34 +28,39 @@ type TraexModelSpec struct {
 }
 
 var (
-	traexLevelsStandard = []string{"low", "medium", "high"}
-	traexLevelsMax      = []string{"low", "medium", "high", "max"}
-	traexLevelsGPT      = []string{"low", "medium", "high", "xhigh"}
+	traexLevelsMax = []string{"low", "medium", "high", "max"}
+	traexLevelsGPT = []string{"low", "medium", "high", "xhigh"}
 )
 
 // staticTraexModels mirrors the visible models returned by TRAE CLI's
 // /api/ide/v1/get_detail_param endpoint, including extended-context -max variants.
+//
+// Synced against the live CN gateway catalog on 2026-12-21 and verified with
+// direct llm_raw_chat probes. The gpt-5.6-*, DeepSeek-V4-Pro and
+// Doubao-Seed-2.1-Pro configs were removed upstream (the gateway rejects them
+// with code 4001 "app is not found"), and glm-5.1 is still advertised by
+// get_detail_param but its router returns 404 "Model 'glm5.1' not found", so
+// it is intentionally omitted. Seed-2.2-Turbo and DeepSeek-V4.1-Flash-1214 are
+// the newly advertised replacements.
 var staticTraexModels = []TraexModelSpec{
 	// Seed / Doubao family
+	{ID: "seed-2.2-turbo", ConfigName: "doubao-seed-2.2-turbo", ModelName: "doubao-seed-2.2-turbo__dev", DisplayName: "Seed-2.2-Turbo", OwnedBy: "bytedance", ContextLength: 256000, MaxOutputTokens: 32000, Levels: traexLevelsMax, Images: true},
+	{ID: "seed-2.2-turbo-max", ConfigName: "doubao-seed-2.2-turbo", ModelName: "doubao-seed-2.2-turbo__max", DisplayName: "Seed-2.2-Turbo Max", OwnedBy: "bytedance", ContextLength: 1000000, MaxOutputTokens: 64000, Levels: traexLevelsMax, Images: true},
 	{ID: "seed-code-ultrafast", ConfigName: "Doubao-Seed-Code-UltraFast", ModelName: "Doubao-Seed-Code-UltraFast__dev", DisplayName: "Seed-Code-UltraFast", OwnedBy: "bytedance", ContextLength: 256000, MaxOutputTokens: 32000, Levels: traexLevelsMax, Images: true},
 	{ID: "seed-code-ultrafast-max", ConfigName: "Doubao-Seed-Code-UltraFast", ModelName: "Doubao-Seed-Code-UltraFast__max", DisplayName: "Seed-Code-UltraFast Max", OwnedBy: "bytedance", ContextLength: 1000000, MaxOutputTokens: 64000, Levels: traexLevelsMax, Images: true},
 	{ID: "seed-evolving", ConfigName: "Doubao-Seed-Evolving", ModelName: "Doubao-Seed-Evolving__dev", DisplayName: "Seed-Evolving", OwnedBy: "bytedance", ContextLength: 1000000, MaxOutputTokens: 64000, Levels: traexLevelsMax, Images: true},
-	{ID: "seed-2.1-pro-0915", ConfigName: "Doubao-Seed-2.1-Pro", ModelName: "Doubao-Seed-2.1-Pro__dev", DisplayName: "Seed-2.1-Pro-0915", OwnedBy: "bytedance", ContextLength: 200000, MaxOutputTokens: 32000, Levels: traexLevelsMax, Images: true},
 	{ID: "seed-2.1-turbo", ConfigName: "Doubao-Seed-2.1-Turbo", ModelName: "Doubao-Seed-2.1-Turbo__dev", DisplayName: "Seed-2.1-Turbo", OwnedBy: "bytedance", ContextLength: 200000, MaxOutputTokens: 32000, Levels: traexLevelsMax, Images: true},
-	{ID: "seed-dogfooding-2.0", ConfigName: "Seed-Dogfooding-2.0", ModelName: "Seed-Dogfooding-2.0__dev", DisplayName: "Seed-Dogfooding-2.0", OwnedBy: "bytedance", ContextLength: 200000, MaxOutputTokens: 16000, Levels: traexLevelsStandard, Images: true},
-	{ID: "seed-code", ConfigName: "Doubao-Seed-Code", ModelName: "Doubao-Seed-Code__dev", DisplayName: "Seed-Code", OwnedBy: "bytedance", ContextLength: 116000, MaxOutputTokens: 16000, Levels: traexLevelsStandard, Images: true},
-	{ID: "seed-code-max", ConfigName: "Doubao-Seed-Code", ModelName: "Doubao-Seed-Code__max", DisplayName: "Seed-Code Max", OwnedBy: "bytedance", ContextLength: 200000, MaxOutputTokens: 16000, Levels: traexLevelsStandard, Images: true},
+	{ID: "seed-dogfooding-2.0", ConfigName: "Seed-Dogfooding-2.0", ModelName: "Seed-Dogfooding-2.0__dev", DisplayName: "Seed-Dogfooding-2.0", OwnedBy: "bytedance", ContextLength: 200000, MaxOutputTokens: 16000, Levels: traexLevelsMax, Images: true},
+	{ID: "seed-code", ConfigName: "Doubao-Seed-Code", ModelName: "Doubao-Seed-Code__dev", DisplayName: "Seed-Code", OwnedBy: "bytedance", ContextLength: 116000, MaxOutputTokens: 16000, Images: true},
+	{ID: "seed-code-max", ConfigName: "Doubao-Seed-Code", ModelName: "Doubao-Seed-Code__max", DisplayName: "Seed-Code Max", OwnedBy: "bytedance", ContextLength: 200000, MaxOutputTokens: 16000, Images: true},
 
 	// DeepSeek family
-	{ID: "deepseek-v4.1-flash", ConfigName: "deepseek-v4.1-flash", ModelName: "deepseek-v4.1-flash__dev", DisplayName: "DeepSeek-V4.1-Flash", OwnedBy: "deepseek", ContextLength: 200000, MaxOutputTokens: 32000, Levels: traexLevelsMax, Images: true},
-	{ID: "deepseek-v4.1-flash-max", ConfigName: "deepseek-v4.1-flash", ModelName: "deepseek-v4.1-flash__max", DisplayName: "DeepSeek-V4.1-Flash Max", OwnedBy: "deepseek", ContextLength: 1000000, MaxOutputTokens: 64000, Levels: traexLevelsMax, Images: true},
-	{ID: "deepseek-v4-pro", ConfigName: "DeepSeek-V4-Pro", ModelName: "DeepSeek-V4-Pro__dev", DisplayName: "DeepSeek-V4-Pro", OwnedBy: "deepseek", ContextLength: 216000, MaxOutputTokens: 32000, Levels: traexLevelsStandard, Images: false},
-	{ID: "deepseek-v4-pro-max", ConfigName: "DeepSeek-V4-Pro", ModelName: "DeepSeek-V4-Pro__max", DisplayName: "DeepSeek-V4-Pro Max", OwnedBy: "deepseek", ContextLength: 1000000, MaxOutputTokens: 64000, Levels: traexLevelsStandard, Images: false},
+	{ID: "deepseek-v4.1-flash-1214", ConfigName: "deepseek-v4.1-flash-1214", ModelName: "deepseek-v4.1-flash-1214__dev", DisplayName: "DeepSeek-V4.1-Flash-1214", OwnedBy: "deepseek", ContextLength: 200000, MaxOutputTokens: 32000, Levels: traexLevelsMax, Images: true},
+	{ID: "deepseek-v4.1-flash-1214-max", ConfigName: "deepseek-v4.1-flash-1214", ModelName: "deepseek-v4.1-flash-1214__max", DisplayName: "DeepSeek-V4.1-Flash-1214 Max", OwnedBy: "deepseek", ContextLength: 1000000, MaxOutputTokens: 64000, Levels: traexLevelsMax, Images: true},
 
 	// GLM family
 	{ID: "glm-5.4", ConfigName: "glm-5.4", ModelName: "glm-5.4__dev", DisplayName: "GLM-5.4", OwnedBy: "zhipu", ContextLength: 200000, MaxOutputTokens: 32000, Levels: traexLevelsMax, Images: true},
 	{ID: "glm-5.4-max", ConfigName: "glm-5.4", ModelName: "glm-5.4__max", DisplayName: "GLM-5.4 Max", OwnedBy: "zhipu", ContextLength: 1000000, MaxOutputTokens: 64000, Levels: traexLevelsMax, Images: true},
-	{ID: "glm-5.1", ConfigName: "glm-5.1", ModelName: "glm-5.1__dev", DisplayName: "GLM-5.1", OwnedBy: "zhipu", ContextLength: 200000, MaxOutputTokens: 16000, Levels: traexLevelsStandard, Images: false},
 
 	// GPT family
 	{ID: "gpt-6.2-astra", ConfigName: "gpt-6.2-astra", ModelName: "gpt-6.2-astra__dev", DisplayName: "GPT-6.2-Astra", OwnedBy: "openai", ContextLength: 272000, MaxOutputTokens: 32000, Levels: traexLevelsGPT, Images: true},
@@ -66,12 +71,6 @@ var staticTraexModels = []TraexModelSpec{
 	{ID: "gpt-6.1-sol-max", ConfigName: "gpt-6.1-sol", ModelName: "gpt-6.1-sol__max", DisplayName: "GPT-6.1-Sol Max", OwnedBy: "openai", ContextLength: 1000000, MaxOutputTokens: 64000, Levels: traexLevelsGPT, Images: true},
 	{ID: "gpt-6-astra", ConfigName: "gpt-6-astra", ModelName: "gpt-6-astra__dev", DisplayName: "GPT-6-Astra", OwnedBy: "openai", ContextLength: 272000, MaxOutputTokens: 32000, Levels: traexLevelsGPT, Images: true},
 	{ID: "gpt-6-astra-max", ConfigName: "gpt-6-astra", ModelName: "gpt-6-astra__max", DisplayName: "GPT-6-Astra Max", OwnedBy: "openai", ContextLength: 1000000, MaxOutputTokens: 64000, Levels: traexLevelsGPT, Images: true},
-	{ID: "gpt-5.6-sol", ConfigName: "gpt-5.6-sol", ModelName: "gpt-5.6-sol__dev", DisplayName: "GPT-5.6-Sol", OwnedBy: "openai", ContextLength: 272000, MaxOutputTokens: 32000, Levels: traexLevelsGPT, Images: true},
-	{ID: "gpt-5.6-sol-max", ConfigName: "gpt-5.6-sol", ModelName: "gpt-5.6-sol__max", DisplayName: "GPT-5.6-Sol Max", OwnedBy: "openai", ContextLength: 1000000, MaxOutputTokens: 64000, Levels: traexLevelsGPT, Images: true},
-	{ID: "gpt-5.6-terra", ConfigName: "gpt-5.6-terra", ModelName: "gpt-5.6-terra__dev", DisplayName: "GPT-5.6-Terra", OwnedBy: "openai", ContextLength: 272000, MaxOutputTokens: 32000, Levels: traexLevelsGPT, Images: true},
-	{ID: "gpt-5.6-terra-max", ConfigName: "gpt-5.6-terra", ModelName: "gpt-5.6-terra__max", DisplayName: "GPT-5.6-Terra Max", OwnedBy: "openai", ContextLength: 1000000, MaxOutputTokens: 64000, Levels: traexLevelsGPT, Images: true},
-	{ID: "gpt-5.6-luna", ConfigName: "gpt-5.6-luna", ModelName: "gpt-5.6-luna__dev", DisplayName: "GPT-5.6-Luna", OwnedBy: "openai", ContextLength: 272000, MaxOutputTokens: 32000, Levels: traexLevelsGPT, Images: true},
-	{ID: "gpt-5.6-luna-max", ConfigName: "gpt-5.6-luna", ModelName: "gpt-5.6-luna__max", DisplayName: "GPT-5.6-Luna Max", OwnedBy: "openai", ContextLength: 1000000, MaxOutputTokens: 64000, Levels: traexLevelsGPT, Images: true},
 }
 
 // GetTraexModels returns the static model definitions served through traex credentials.
